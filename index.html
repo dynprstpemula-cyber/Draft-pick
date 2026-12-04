@@ -3,71 +3,50 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Live Camera Landscape Studio - Responsive Touch</title>
-  <script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
+  <title>Live Camera Studio - Full HD & Smart Handles</title>
+  <script src="https://cdn.jsdelivr.net/npm/gun/gun.js" defer></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap');
-
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
       -webkit-tap-highlight-color: transparent;
-      font-family: 'Fredoka', 'Arial Rounded MT Bold', sans-serif;
+      font-family: 'Arial Rounded MT Bold', 'Segoe UI', sans-serif;
     }
 
     html, body {
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
       background-color: #000000;
       color: #ffffff;
       overflow: hidden;
     }
 
-    /* Peringatan jika layar HP masih posisi potret (berdiri) */
-    #portrait-warning {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: #000000;
-      z-index: 9999;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-      gap: 14px;
-    }
-
-    @media screen and (orientation: portrait) {
-      #portrait-warning {
-        display: flex;
-      }
-    }
-
-    .rotate-icon {
-      font-size: 48px;
-      animation: tiltPhone 1.6s infinite ease-in-out;
-    }
-
-    @keyframes tiltPhone {
-      0%, 100% { transform: rotate(0deg); }
-      50% { transform: rotate(-90deg); }
-    }
-
-    /* ================= HALAMAN 1: HOME (LANDSCAPE) ================= */
+    /* ================= HALAMAN 1: HOME ================= */
     #home-screen {
-      position: relative;
-      z-index: 10;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
       background: #000000;
       display: flex;
       flex-direction: row;
       align-items: center;
       justify-content: center;
-      padding: 20px 32px;
-      gap: 28px;
+      padding: 16px 24px;
+      gap: 20px;
+    }
+
+    @media (max-width: 600px) and (orientation: portrait) {
+      #home-screen {
+        flex-direction: column;
+        padding: 24px 18px;
+      }
+      .fixed-controls, .history-wrapper {
+        width: 100% !important;
+        max-width: 420px !important;
+      }
+      .history-wrapper {
+        height: 45vh !important;
+      }
     }
 
     .fixed-controls {
@@ -93,7 +72,7 @@
     }
 
     .input-project::placeholder {
-      color: rgba(255, 255, 255, 0.6);
+      color: rgba(255, 255, 255, 0.65);
       font-style: italic;
     }
 
@@ -121,7 +100,7 @@
     .history-wrapper {
       width: 48%;
       max-width: 420px;
-      height: 82vh;
+      height: 80vh;
       display: flex;
       flex-direction: column;
       background: #0d0d0d;
@@ -189,11 +168,10 @@
       display: none;
       position: fixed;
       inset: 0;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
       background: #000000;
       overflow: hidden;
-      z-index: 20;
     }
 
     #camera-feed {
@@ -243,7 +221,6 @@
 
     .btn-nav-top:disabled {
       opacity: 0.35;
-      cursor: default;
     }
 
     #workspace-screen.camera-only .btn-back-home {
@@ -279,6 +256,7 @@
       object-fit: fill;
       pointer-events: none;
       display: block;
+      image-rendering: -webkit-optimize-contrast;
     }
 
     .overlay-text {
@@ -296,12 +274,12 @@
       padding: 4px;
     }
 
-    /* Kotak seleksi 8 titik & crosshair */
+    /* Kotak seleksi 8 titik & crosshair proporsional */
     .selection-box {
       display: none;
       position: absolute;
       inset: 0;
-      border: 2.5px solid #ffffff;
+      border: var(--sel-border, 2px) solid #ffffff;
       pointer-events: none;
     }
 
@@ -312,33 +290,42 @@
     .crosshair-h {
       position: absolute;
       top: 50%;
-      left: 25%;
-      right: 25%;
+      left: 28%;
+      right: 28%;
       height: 0;
-      border-top: 2.5px dashed #ffffff;
+      border-top: var(--sel-border, 1.5px) dashed rgba(255, 255, 255, 0.75);
       transform: translateY(-50%);
     }
     .crosshair-v {
       position: absolute;
       left: 50%;
-      top: 25%;
-      bottom: 25%;
+      top: 28%;
+      bottom: 28%;
       width: 0;
-      border-left: 2.5px dashed #ffffff;
+      border-left: var(--sel-border, 1.5px) dashed rgba(255, 255, 255, 0.75);
       transform: translateX(-50%);
     }
 
     .handle {
       position: absolute;
-      width: 22px;
-      height: 22px;
+      width: var(--handle-size, 14px);
+      height: var(--handle-size, 14px);
       background: #ffffff;
-      border: 2px solid #000;
+      border: 1.5px solid #000000;
       border-radius: 50%;
       pointer-events: auto;
       transform: translate(-50%, -50%);
       touch-action: none;
     }
+
+    /* Area sentuh ekstra di sekitar titik kecil agar tetap mudah ditarik jari */
+    .handle::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+    }
+
     .h-tl { top: 0%; left: 0%; }
     .h-tm { top: 0%; left: 50%; }
     .h-tr { top: 0%; left: 100%; }
@@ -365,7 +352,7 @@
       border-radius: 12px;
       height: 40px;
       padding: 0 16px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
       color: #ffffff;
       cursor: pointer;
@@ -379,18 +366,18 @@
 
     .btn-speedsheet-top {
       background-color: #16c60c;
-      min-width: 170px;
+      min-width: 165px;
     }
 
     .btn-unggah-top {
       background-color: #4f94c4;
-      min-width: 170px;
+      min-width: 165px;
     }
 
     .third-row-controls {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .white-box-btn {
@@ -408,7 +395,6 @@
       font-size: 11px;
       line-height: 1.1;
       font-weight: 700;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.6);
       flex-shrink: 0;
     }
 
@@ -421,7 +407,7 @@
       display: none;
       position: absolute;
       top: 12px;
-      right: 192px;
+      right: 185px;
       flex-direction: column;
       align-items: flex-start;
       gap: 8px;
@@ -432,12 +418,12 @@
 
     .btn-link-sheet {
       background-color: #5138be;
-      font-size: 14px;
+      font-size: 13px;
     }
 
     .btn-upload-local {
       background-color: #9e8d00;
-      font-size: 14px;
+      font-size: 13px;
     }
 
     .object-toolbar {
@@ -461,9 +447,9 @@
       background: transparent;
       border: none;
       color: #ffffff;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 700;
-      padding: 0 20px;
+      padding: 0 18px;
       height: 100%;
       cursor: pointer;
     }
@@ -497,12 +483,12 @@
     .param-cell {
       display: flex;
       align-items: center;
-      padding: 0 11px;
+      padding: 0 10px;
       height: 100%;
       color: #ffffff;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
-      gap: 5px;
+      gap: 4px;
     }
 
     .param-cell:not(:last-child) {
@@ -510,7 +496,7 @@
     }
 
     .param-cell input {
-      width: 52px;
+      width: 50px;
       height: 28px;
       background: rgba(0,0,0,0.35);
       border: 1.5px solid rgba(255,255,255,0.8);
@@ -522,20 +508,26 @@
       outline: none;
     }
 
+    /* Tombol Hapus Objek di Kiri Bawah */
     #btn-delete-obj {
       display: none;
       position: absolute;
       bottom: 14px;
       left: 14px;
       background: #ff3126;
-      border: 2px solid #fff;
-      color: #fff;
-      border-radius: 11px;
-      padding: 8px 14px;
-      font-size: 13px;
+      border: 2.5px solid #ffffff;
+      color: #ffffff;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 14px;
       font-weight: 700;
       cursor: pointer;
-      z-index: 40;
+      z-index: 45;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+    }
+
+    #btn-delete-obj:active {
+      transform: scale(0.95);
     }
 
     #sheet-status-badge {
@@ -601,19 +593,12 @@
 </head>
 <body>
 
-  <!-- Peringatan Putar Layar ke Mode Miring -->
-  <div id="portrait-warning">
-    <div class="rotate-icon">📱</div>
-    <h2>Putar Layar ke Mode Miring (Landscape)</h2>
-    <p style="color:#aaa; font-size:14px;">Putar HP ke posisi miring agar semua tombol dan layar tampil penuh.</p>
-  </div>
-
   <!-- ================= HALAMAN 1: HOME ================= -->
   <div id="home-screen">
     <div class="fixed-controls">
       <input type="text" id="project-name-input" class="input-project" placeholder="Nama proyek kamu..." />
-      <button type="button" id="btn-go-camera" class="btn-home btn-camera">MODE KAMERA</button>
-      <button type="button" id="btn-go-edit" class="btn-home btn-edit">MODE EDIT</button>
+      <button type="button" class="btn-home btn-camera" onclick="enterMode('camera')">MODE KAMERA</button>
+      <button type="button" class="btn-home btn-edit" onclick="enterMode('edit')">MODE EDIT</button>
     </div>
 
     <div class="history-wrapper">
@@ -625,56 +610,56 @@
   <!-- ================= HALAMAN 2: WORKSPACE ================= -->
   <div id="workspace-screen">
     <div class="top-left-nav">
-      <button type="button" id="btn-home-back" class="btn-nav-top btn-back-home">← HOME</button>
-      <button type="button" id="btn-undo" class="btn-nav-top edit-only-nav" disabled>UNDO</button>
-      <button type="button" id="btn-redo" class="btn-nav-top edit-only-nav" disabled>REDO</button>
+      <button type="button" class="btn-nav-top btn-back-home" onclick="goToHome()">← HOME</button>
+      <button type="button" id="btn-undo" class="btn-nav-top edit-only-nav" onclick="performUndo()" disabled>UNDO</button>
+      <button type="button" id="btn-redo" class="btn-nav-top edit-only-nav" onclick="performRedo()" disabled>REDO</button>
     </div>
 
     <!-- Kamera Belakang Live (Hanya di MODE KAMERA) -->
     <video id="camera-feed" autoplay playsinline muted></video>
 
     <!-- Kanvas Objek -->
-    <div id="stage-area"></div>
+    <div id="stage-area" onclick="deselectAllObjects()"></div>
 
-    <!-- UI Khusus Mode Edit (Tanpa wrapper pointer-events:none yang menghalangi klik) -->
+    <!-- UI Khusus Mode Edit -->
     <div id="edit-ui-layer">
       <div class="top-right-panel">
-        <button type="button" id="btn-top-sheet" class="pill-btn btn-speedsheet-top">SPEEDSHEET</button>
-        <button type="button" id="btn-top-upload" class="pill-btn btn-unggah-top">UNGAH FILE</button>
+        <button type="button" class="pill-btn btn-speedsheet-top" onclick="openSheetModal()">SPEEDSHEET</button>
+        <button type="button" class="pill-btn btn-unggah-top" onclick="toggleUploadMenu()">UNGAH FILE</button>
 
         <div class="third-row-controls">
           <div class="object-toolbar" id="object-toolbar">
             <div class="bar-green" id="bar-main-choice">
-              <button type="button" id="btn-choice-size">size</button>
-              <button type="button" id="btn-choice-move">move &amp; transform</button>
+              <button type="button" onclick="openParamBar('size')">size</button>
+              <button type="button" onclick="openParamBar('transform')">move &amp; transform</button>
             </div>
 
             <div class="bar-red" id="bar-transform">
               <div class="param-cell">
-                X : <input type="number" id="inp-pos-x" value="50" />
+                X : <input type="number" id="inp-pos-x" value="50" oninput="handleInputPosX(this.value)" onchange="commitUndoSnapshot()" />
               </div>
               <div class="param-cell">
-                B (WIPE) : <input type="number" id="inp-wipe-b" value="100" min="0" max="100" />
+                B (WIPE) : <input type="number" id="inp-wipe-b" value="100" min="0" max="100" oninput="handleInputWipeB(this.value)" onchange="commitUndoSnapshot()" />
               </div>
               <div class="param-cell">
-                WAKTU : <input type="number" id="inp-waktu-move" value="2" min="0.1" max="60" step="0.5" />
+                WAKTU : <input type="number" id="inp-waktu-move" value="2" min="0.1" max="60" step="0.5" oninput="onParamUpdate()" onchange="commitUndoSnapshot()" />
               </div>
             </div>
 
             <div class="bar-teal" id="bar-size">
               <div class="param-cell">
-                SIZE A : <input type="number" id="inp-size-a" value="1" step="0.1" min="0.1" />
+                SIZE A : <input type="number" id="inp-size-a" value="1" step="0.1" min="0.1" oninput="handleInputSizeA(this.value)" onchange="commitUndoSnapshot()" />
               </div>
               <div class="param-cell">
-                SIZE B : <input type="number" id="inp-size-b" value="1" step="0.1" min="0.1" />
+                SIZE B : <input type="number" id="inp-size-b" value="1" step="0.1" min="0.1" oninput="onParamUpdate()" onchange="commitUndoSnapshot()" />
               </div>
               <div class="param-cell">
-                WAKTU : <input type="number" id="inp-waktu-size" value="2" min="0.1" max="5" step="0.1" />
+                WAKTU : <input type="number" id="inp-waktu-size" value="2" min="0.1" max="5" step="0.1" oninput="handleInputTimeSize(this)" onchange="commitUndoSnapshot()" />
               </div>
             </div>
           </div>
 
-          <button type="button" id="btn-play-anim" class="white-box-btn">
+          <button type="button" class="white-box-btn" onclick="triggerAllAnimations(true)">
             <span>LIHAT</span>
             <span>ANIM</span>
           </button>
@@ -682,12 +667,13 @@
       </div>
 
       <div class="upload-submenu" id="upload-submenu">
-        <button type="button" id="btn-sub-sheet" class="pill-btn btn-link-sheet">HUBUNGKAN KE SPEEDSHEET</button>
-        <button type="button" id="btn-sub-file" class="pill-btn btn-upload-local">UPLOAD FILE</button>
+        <button type="button" class="pill-btn btn-link-sheet" onclick="openSheetModal()">HUBUNGKAN KE SPEEDSHEET</button>
+        <button type="button" class="pill-btn btn-upload-local" onclick="document.getElementById('file-input').click()">UPLOAD FILE</button>
       </div>
-      <input type="file" id="file-input" accept="image/*" style="display:none" />
+      <input type="file" id="file-input" accept="image/*" style="display:none" onchange="handleLocalFileUpload(event)" />
 
-      <button type="button" id="btn-delete-obj">HAPUS OBJEK</button>
+      <!-- Tombol Hapus Objek -->
+      <button type="button" id="btn-delete-obj" onclick="deleteSelectedObject()">🗑 HAPUS OBJEK</button>
       <div id="sheet-status-badge">● Spreadsheet Aktif</div>
     </div>
 
@@ -702,22 +688,16 @@
         </p>
         <input type="text" id="sheet-url-input" placeholder="https://docs.google.com/spreadsheets/d/..." />
         <div class="modal-actions">
-          <button type="button" id="btn-modal-cancel" class="pill-btn" style="background:#444; font-size:13px;">BATAL</button>
-          <button type="button" id="btn-modal-save" class="pill-btn" style="background:#16c60c; font-size:13px;">HUBUNGKAN</button>
+          <button type="button" class="pill-btn" style="background:#444; font-size:13px;" onclick="closeSheetModal()">BATAL</button>
+          <button type="button" class="pill-btn" style="background:#16c60c; font-size:13px;" onclick="saveSheetConnection()">HUBUNGKAN</button>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    // ================= INISIALISASI VARIABEL UTAMA =================
+    // ================= INISIALISASI VARIABEL =================
     let gun = null;
-    try {
-      if (typeof Gun !== 'undefined') {
-        gun = Gun(['https://gun-manhattan.herokuapp.com/gun']);
-      }
-    } catch (e) {}
-
     const clientSenderId = 'client_' + Math.random().toString(36).slice(2, 10);
     let projectNode = null;
     let currentProjectName = '';
@@ -811,7 +791,7 @@
     function getHistory() {
       try {
         return JSON.parse(localStorage.getItem('cam_overlay_history') || '[]');
-      } catch {
+      } catch (e) {
         return [];
       }
     }
@@ -844,9 +824,9 @@
       list.forEach(name => {
         const div = document.createElement('div');
         div.className = 'history-item';
-        div.addEventListener('click', () => {
+        div.onclick = function() {
           document.getElementById('project-name-input').value = name;
-        });
+        };
 
         const span = document.createElement('span');
         span.className = 'history-name';
@@ -856,7 +836,7 @@
         delBtn.type = 'button';
         delBtn.className = 'btn-del-history';
         delBtn.textContent = 'X';
-        delBtn.addEventListener('click', (e) => deleteHistory(e, name));
+        delBtn.onclick = function(e) { deleteHistory(e, name); };
 
         div.appendChild(span);
         div.appendChild(delBtn);
@@ -955,8 +935,12 @@
 
     // ================= SINKRONISASI ANTAR PENGGUNA =================
     function connectRealtimeSync(projectName) {
+      if (!gun && typeof Gun !== 'undefined') {
+        try { gun = Gun(['https://gun-manhattan.herokuapp.com/gun']); } catch (e) {}
+      }
       if (!gun) return;
-      const roomKey = 'live_cam_wipe_touch_v7_' + projectName.toLowerCase().replace(/\s+/g, '_');
+
+      const roomKey = 'live_cam_wipe_fhd_v9_' + projectName.toLowerCase().replace(/\s+/g, '_');
       projectNode = gun.get(roomKey);
 
       projectNode.get('payload').on((rawPayload) => {
@@ -1003,7 +987,11 @@
       } catch (e) {}
     }
 
-    // ================= UPLOAD FILE & SPREADSHEET =================
+    // ================= UPLOAD FILE RESOLUSI FULL HD (1920px) =================
+    function toggleUploadMenu() {
+      document.getElementById('upload-submenu').classList.toggle('active');
+    }
+
     function calcFittedBoxPercent(naturalW, naturalH) {
       const stageW = window.innerWidth || 1280;
       const stageH = window.innerHeight || 720;
@@ -1032,24 +1020,36 @@
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
-          const canvas = document.createElement('canvas');
-          const maxDim = 800;
+          // Pertahankan resolusi Full HD hingga 1920px agar gambar tajam & tidak pecah
+          const maxDim = 1920;
           let w = img.width;
           let h = img.height;
+
           if (w > maxDim || h > maxDim) {
-            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-            else { w = Math.round(w * maxDim / h); h = maxDim; }
+            if (w > h) {
+              h = Math.round(h * maxDim / w);
+              w = maxDim;
+            } else {
+              w = Math.round(w * maxDim / h);
+              h = maxDim;
+            }
           }
+
+          const canvas = document.createElement('canvas');
           canvas.width = w;
           canvas.height = h;
           const ctx = canvas.getContext('2d');
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, 0, 0, w, h);
-          const compressedDataUrl = canvas.toDataURL('image/png', 0.85);
+
+          // Gunakan PNG jika ada transparansi atau resolusi tinggi agar tajam maksimal
+          const fullHdDataUrl = canvas.toDataURL('image/png', 0.96);
 
           const fitted = calcFittedBoxPercent(w, h);
           addNewObject({
             type: 'image',
-            src: compressedDataUrl,
+            src: fullHdDataUrl,
             text: '',
             wPct: fitted.wPct,
             hPct: fitted.hPct
@@ -1234,6 +1234,16 @@
       maskEl.style.maskImage = grad;
     }
 
+    // ================= SKALA OTOMATIS TITIK & GARIS SELEKSI =================
+    function updateAdaptiveHandleScale(el, wPx, hPx) {
+      const minSide = Math.min(wPx, hPx);
+      // Titik mengecil secara proporsional mengikuti ukuran objek (7px hingga maksimal 16px)
+      const handleSize = Math.max(7, Math.min(16, Math.round(minSide * 0.11)));
+      const borderWidth = minSide < 90 ? 1.2 : 2;
+      el.style.setProperty('--handle-size', handleSize + 'px');
+      el.style.setProperty('--sel-border', borderWidth + 'px');
+    }
+
     // ================= RENDER OBJEK & INTERAKSI DRAG / RESIZE =================
     function renderStageObjects() {
       const stage = document.getElementById('stage-area');
@@ -1257,6 +1267,8 @@
         el.style.left = (xPx - wPx / 2) + 'px';
         el.style.top = (yPx - hPx / 2) + 'px';
 
+        updateAdaptiveHandleScale(el, wPx, hPx);
+
         const scale = obj.currentScale !== undefined ? obj.currentScale : obj.sizeA;
         el.style.transform = `scale(${scale})`;
 
@@ -1274,7 +1286,7 @@
         } else {
           const txt = document.createElement('div');
           txt.className = 'overlay-text';
-          txt.style.fontSize = Math.max(16, Math.round(hPx * 0.48)) + 'px';
+          txt.style.fontSize = Math.max(12, Math.round(hPx * 0.48)) + 'px';
           txt.textContent = obj.text;
           maskWrap.appendChild(txt);
         }
@@ -1307,6 +1319,10 @@
 
     function setupObjectGestures(el, obj) {
       let startX, startY, origXPct, origYPct, origWPct, origHPct, resizeDir = null;
+
+      el.onclick = function(e) {
+        e.stopPropagation();
+      };
 
       el.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
@@ -1346,10 +1362,10 @@
           obj.yPct = Math.round((origYPct + dyPct) * 10) / 10;
           document.getElementById('inp-pos-x').value = Math.round(obj.xPct);
         } else {
-          if (resizeDir.includes('r')) obj.wPct = Math.max(4, origWPct + dxPct);
-          if (resizeDir.includes('l')) obj.wPct = Math.max(4, origWPct - dxPct);
-          if (resizeDir.includes('b')) obj.hPct = Math.max(6, origHPct + dyPct);
-          if (resizeDir.includes('t')) obj.hPct = Math.max(6, origHPct - dyPct);
+          if (resizeDir.includes('r')) obj.wPct = Math.max(2, origWPct + dxPct);
+          if (resizeDir.includes('l')) obj.wPct = Math.max(2, origWPct - dxPct);
+          if (resizeDir.includes('b')) obj.hPct = Math.max(3, origHPct + dyPct);
+          if (resizeDir.includes('t')) obj.hPct = Math.max(3, origHPct - dyPct);
         }
 
         const wPx = (obj.wPct / 100) * stageW;
@@ -1362,9 +1378,12 @@
         el.style.left = (xPx - wPx / 2) + 'px';
         el.style.top = (yPx - hPx / 2) + 'px';
 
+        // Perbarui ukuran titik handle secara real-time saat objek diperkecil/diperbesar
+        updateAdaptiveHandleScale(el, wPx, hPx);
+
         if (obj.type === 'text') {
           const txt = el.querySelector('.overlay-text');
-          if (txt) txt.style.fontSize = Math.max(16, Math.round(hPx * 0.48)) + 'px';
+          if (txt) txt.style.fontSize = Math.max(12, Math.round(hPx * 0.48)) + 'px';
         }
       });
 
@@ -1375,6 +1394,15 @@
           broadcastState();
         }
       });
+    }
+
+    function deselectAllObjects() {
+      if (currentMode !== 'edit') return;
+      selectedId = null;
+      document.querySelectorAll('.overlay-obj').forEach(node => node.classList.remove('selected'));
+      document.getElementById('object-toolbar').classList.remove('active');
+      document.getElementById('btn-delete-obj').style.display = 'none';
+      document.getElementById('upload-submenu').classList.remove('active');
     }
 
     // ================= LOGIKA TOOLBAR OBJEK =================
@@ -1411,6 +1439,54 @@
       }
     }
 
+    function handleInputPosX(val) {
+      const obj = getSelectedObject();
+      if (!obj) return;
+      obj.xPct = parseFloat(val) || 0;
+      const el = document.getElementById('dom_' + obj.id);
+      if (el) {
+        const stageW = window.innerWidth;
+        const wPx = (obj.wPct / 100) * stageW;
+        const xPx = (obj.xPct / 100) * stageW;
+        el.style.left = (xPx - wPx / 2) + 'px';
+      }
+      broadcastState();
+    }
+
+    function handleInputWipeB(val) {
+      const obj = getSelectedObject();
+      if (!obj) return;
+      const num = Math.min(100, Math.max(0, parseFloat(val) || 0));
+      obj.wipeB = num;
+      obj.currentWipe = num;
+      const maskEl = document.getElementById('mask_' + obj.id);
+      if (maskEl) applySoftWipeMask(maskEl, num);
+      broadcastState();
+    }
+
+    function handleInputSizeA(val) {
+      const obj = getSelectedObject();
+      if (!obj) return;
+      const num = Math.max(0.05, parseFloat(val) || 1);
+      obj.sizeA = num;
+      obj.currentScale = num;
+      const el = document.getElementById('dom_' + obj.id);
+      if (el) {
+        el.style.transition = 'none';
+        el.style.transform = `scale(${obj.sizeA})`;
+      }
+      broadcastState();
+    }
+
+    function handleInputTimeSize(inputEl) {
+      let val = parseFloat(inputEl.value);
+      if (!isNaN(val)) {
+        if (val > 5) { val = 5; inputEl.value = 5; }
+        if (val < 0.1) { val = 0.1; inputEl.value = 0.1; }
+      }
+      onParamUpdate();
+    }
+
     function onParamUpdate() {
       const obj = getSelectedObject();
       if (!obj) return;
@@ -1444,6 +1520,13 @@
       renderStageObjects();
       broadcastState();
     }
+
+    // Hapus objek dengan tombol Delete di keyboard jika memakai PC/laptop
+    window.addEventListener('keydown', (e) => {
+      if (currentMode === 'edit' && selectedId && e.key === 'Delete') {
+        deleteSelectedObject();
+      }
+    });
 
     // ================= ANIMASI "USAP DIAM" AKURAT SESUAI DETIK =================
     function triggerAllAnimations(shouldBroadcast) {
@@ -1516,97 +1599,6 @@
         activeAnimFrames[obj.id] = requestAnimationFrame(animateFrame);
       });
     }
-
-    // ================= PASANG EVENT LISTENER TOMBOL SECARA BERSIH =================
-    document.getElementById('btn-go-camera').addEventListener('click', () => enterMode('camera'));
-    document.getElementById('btn-go-edit').addEventListener('click', () => enterMode('edit'));
-    document.getElementById('btn-home-back').addEventListener('click', goToHome);
-    document.getElementById('btn-undo').addEventListener('click', performUndo);
-    document.getElementById('btn-redo').addEventListener('click', performRedo);
-
-    document.getElementById('btn-top-sheet').addEventListener('click', openSheetModal);
-    document.getElementById('btn-top-upload').addEventListener('click', () => {
-      document.getElementById('upload-submenu').classList.toggle('active');
-    });
-
-    document.getElementById('btn-sub-sheet').addEventListener('click', openSheetModal);
-    document.getElementById('btn-sub-file').addEventListener('click', () => {
-      document.getElementById('file-input').click();
-    });
-    document.getElementById('file-input').addEventListener('change', handleLocalFileUpload);
-
-    document.getElementById('btn-choice-size').addEventListener('click', () => openParamBar('size'));
-    document.getElementById('btn-choice-move').addEventListener('click', () => openParamBar('transform'));
-    document.getElementById('btn-play-anim').addEventListener('click', () => triggerAllAnimations(true));
-    document.getElementById('btn-delete-obj').addEventListener('click', deleteSelectedObject);
-
-    document.getElementById('btn-modal-cancel').addEventListener('click', closeSheetModal);
-    document.getElementById('btn-modal-save').addEventListener('click', saveSheetConnection);
-
-    // Input live updates
-    document.getElementById('inp-pos-x').addEventListener('input', (e) => {
-      const obj = getSelectedObject();
-      if (!obj) return;
-      obj.xPct = parseFloat(e.target.value) || 0;
-      const el = document.getElementById('dom_' + obj.id);
-      if (el) {
-        const stageW = window.innerWidth;
-        const wPx = (obj.wPct / 100) * stageW;
-        const xPx = (obj.xPct / 100) * stageW;
-        el.style.left = (xPx - wPx / 2) + 'px';
-      }
-      broadcastState();
-    });
-
-    document.getElementById('inp-wipe-b').addEventListener('input', (e) => {
-      const obj = getSelectedObject();
-      if (!obj) return;
-      const num = Math.min(100, Math.max(0, parseFloat(e.target.value) || 0));
-      obj.wipeB = num;
-      obj.currentWipe = num;
-      const maskEl = document.getElementById('mask_' + obj.id);
-      if (maskEl) applySoftWipeMask(maskEl, num);
-      broadcastState();
-    });
-
-    document.getElementById('inp-waktu-move').addEventListener('input', onParamUpdate);
-
-    document.getElementById('inp-size-a').addEventListener('input', (e) => {
-      const obj = getSelectedObject();
-      if (!obj) return;
-      const num = Math.max(0.05, parseFloat(e.target.value) || 1);
-      obj.sizeA = num;
-      obj.currentScale = num;
-      const el = document.getElementById('dom_' + obj.id);
-      if (el) {
-        el.style.transition = 'none';
-        el.style.transform = `scale(${obj.sizeA})`;
-      }
-      broadcastState();
-    });
-
-    document.getElementById('inp-size-b').addEventListener('input', onParamUpdate);
-    document.getElementById('inp-waktu-size').addEventListener('input', (e) => {
-      let val = parseFloat(e.target.value);
-      if (!isNaN(val)) {
-        if (val > 5) { val = 5; e.target.value = 5; }
-        if (val < 0.1) { val = 0.1; e.target.value = 0.1; }
-      }
-      onParamUpdate();
-    });
-
-    ['inp-pos-x', 'inp-wipe-b', 'inp-waktu-move', 'inp-size-a', 'inp-size-b', 'inp-waktu-size'].forEach(id => {
-      document.getElementById(id).addEventListener('change', commitUndoSnapshot);
-    });
-
-    document.getElementById('stage-area').addEventListener('pointerdown', () => {
-      if (currentMode !== 'edit') return;
-      selectedId = null;
-      document.querySelectorAll('.overlay-obj').forEach(node => node.classList.remove('selected'));
-      document.getElementById('object-toolbar').classList.remove('active');
-      document.getElementById('btn-delete-obj').style.display = 'none';
-      document.getElementById('upload-submenu').classList.remove('active');
-    });
 
     window.addEventListener('resize', () => {
       if (document.getElementById('workspace-screen').style.display === 'block' && !isAnimatingNow) {
