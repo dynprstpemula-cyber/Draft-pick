@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Live Camera Landscape Studio - Wipe & Sync</title>
+  <title>Live Camera Landscape Studio - Smooth Wipe & Sync</title>
   <script src="https://cdn.jsdelivr.net/npm/gun/gun.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap');
@@ -248,7 +248,6 @@
       touch-action: none;
     }
 
-    /* Wrapper konten untuk efek Wipe/Tirai bergradasi lembut */
     .obj-content-mask {
       width: 100%;
       height: 100%;
@@ -376,20 +375,29 @@
       text-align: center;
     }
 
+    /* Kotak putih untuk memutar ulang & melihat hasil animasi */
     .white-box-btn {
-      width: 60px;
-      height: 50px;
+      width: 66px;
+      height: 52px;
       background-color: #ffffff;
       border-radius: 10px;
       border: 2px solid #ddd;
       cursor: pointer;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
       color: #000000;
-      font-size: 12px;
+      font-size: 11px;
+      line-height: 1.1;
       font-weight: 700;
       touch-action: manipulation;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+    }
+
+    .white-box-btn:active {
+      transform: scale(0.93);
+      background-color: #e0e0e0;
     }
 
     .upload-submenu {
@@ -423,7 +431,7 @@
       display: none;
       position: absolute;
       top: 102px;
-      right: 80px;
+      right: 86px;
       pointer-events: auto;
       z-index: 25;
     }
@@ -453,7 +461,6 @@
       border-right: 4px solid #ffffff;
     }
 
-    /* Bar Merah: X (Posisi/Geser X) | WIPE Y (Tirai Sapuan Bawah-Atas) | WAKTU */
     .bar-red {
       display: none;
       background-color: #ef3329;
@@ -464,7 +471,6 @@
 
     .bar-red.active { display: flex; }
 
-    /* Bar Biru Teal: SIZE A | SIZE B | WAKTU */
     .bar-teal {
       display: none;
       background-color: #2c6578;
@@ -520,6 +526,22 @@
       cursor: pointer;
       z-index: 25;
       touch-action: manipulation;
+    }
+
+    /* Status Indikator Spreadsheet di Kiri Bawah */
+    #sheet-status-badge {
+      display: none;
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      background: rgba(22, 198, 12, 0.2);
+      border: 1.5px solid #16c60c;
+      color: #16c60c;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 20;
     }
 
     /* Modal Spreadsheet */
@@ -608,7 +630,10 @@
       <div class="top-right-panel">
         <button type="button" class="pill-btn btn-speedsheet-top" onclick="openSheetModal()">SPEEDSHEET</button>
         <button type="button" class="pill-btn btn-unggah-top" onclick="toggleUploadSubmenu()">UNGAH FILE</button>
-        <button type="button" class="white-box-btn" onclick="triggerAllAnimations(true)" title="Jalankan Animasi">PLAY</button>
+        <button type="button" class="white-box-btn" onclick="triggerAllAnimations(true)" title="Klik untuk melihat hasil animasi">
+          <span>LIHAT</span>
+          <span>ANIM</span>
+        </button>
       </div>
 
       <div class="upload-submenu" id="upload-submenu">
@@ -624,16 +649,16 @@
           <button type="button" onclick="openParamBar('transform')">move &amp; transform</button>
         </div>
 
-        <!-- Bar Merah: X (Posisi X) | WIPE Y (Tirai Sapuan Bergradasi 0-100%) | WAKTU -->
+        <!-- Bar Merah: X (Posisi X) | WIPE B (Tirai Sapuan Bergradasi 0-100%) | WAKTU (Detik) -->
         <div class="bar-red" id="bar-transform">
           <div class="param-cell" title="Posisi Horizontal X (%)">
             X : <input type="number" id="inp-pos-x" value="50" oninput="onPosXChange(this.value)" />
           </div>
-          <div class="param-cell" title="Tirai Sapuan Atas ke Bawah (0 = Tertutup, 100 = Terbuka Penuh)">
+          <div class="param-cell" title="Target Bukaan Tirai (0 = Tertutup, 100 = Terbuka Penuh)">
             B (WIPE) : <input type="number" id="inp-wipe-b" value="100" min="0" max="100" oninput="onWipeBChange(this.value)" />
           </div>
-          <div class="param-cell">
-            WAKTU : <input type="number" id="inp-waktu-move" value="1" min="0" max="10" step="0.1" oninput="onParamUpdate()" />
+          <div class="param-cell" title="Durasi animasi usap diam (detik)">
+            WAKTU : <input type="number" id="inp-waktu-move" value="2.0" min="0.2" max="15" step="0.1" oninput="onParamUpdate()" />
           </div>
         </div>
 
@@ -646,12 +671,13 @@
             SIZE B : <input type="number" id="inp-size-b" value="1" step="0.1" min="0.1" oninput="onParamUpdate()" />
           </div>
           <div class="param-cell">
-            WAKTU : <input type="number" id="inp-waktu-size" value="1" min="0" max="5" step="0.1" oninput="onTimeSizeChange(this)" />
+            WAKTU : <input type="number" id="inp-waktu-size" value="2.0" min="0.2" max="5" step="0.1" oninput="onTimeSizeChange(this)" />
           </div>
         </div>
       </div>
 
       <button type="button" id="btn-delete-obj" onclick="deleteSelectedObject()">HAPUS OBJEK</button>
+      <div id="sheet-status-badge">● Spreadsheet Aktif (Menunggu Perubahan...)</div>
     </div>
 
     <!-- Modal Hubungkan Spreadsheet -->
@@ -661,7 +687,7 @@
         <p>
           Paste link Google Sheets (akses: <b>"Siapa saja yang memiliki link"</b>).<br/>
           • <b>Kolom A:</b> Link URL Gambar &nbsp;|&nbsp; <b>Kolom B:</b> Teks<br/>
-          Setiap isi sel berubah, efek usap tirai &amp; size otomatis berjalan!
+          Begitu isi sel foto/teks di Spreadsheet diubah, objek langsung tertutup lalu terbuka dengan animasi usap diam!
         </p>
         <input type="text" id="sheet-url-input" placeholder="https://docs.google.com/spreadsheets/d/..." />
         <div class="modal-actions">
@@ -691,6 +717,7 @@
     let currentProjectName = '';
     let currentMode = 'edit';
     let cameraStream = null;
+    let activeAnimFrames = {};
 
     let projectState = {
       objects: [],
@@ -811,6 +838,7 @@
       document.getElementById('object-toolbar').classList.remove('active');
       document.getElementById('btn-delete-obj').style.display = 'none';
       document.getElementById('upload-submenu').classList.remove('active');
+      document.getElementById('sheet-status-badge').style.display = 'none';
 
       document.getElementById('workspace-screen').style.display = 'none';
       document.getElementById('home-screen').style.display = 'flex';
@@ -845,7 +873,7 @@
 
     // ================= SINKRONISASI ANTAR PENGGUNA =================
     function connectRealtimeSync(projectName) {
-      const roomKey = 'live_cam_wipe_v3_' + projectName.toLowerCase().replace(/\s+/g, '_');
+      const roomKey = 'live_cam_wipe_smooth_v4_' + projectName.toLowerCase().replace(/\s+/g, '_');
       projectNode = gun.get(roomKey);
 
       projectNode.get('payload').on((data) => {
@@ -856,9 +884,14 @@
             projectState = parsed;
             renderStageObjects();
 
+            if (projectState.sheetUrl && currentMode === 'edit' && !sheetPollingInterval) {
+              startSheetWatcher(projectState.sheetUrl);
+            }
+
             if (projectState.animTriggerId && projectState.animTriggerId !== lastKnownTrigger) {
               lastKnownTrigger = projectState.animTriggerId;
-              triggerAllAnimations(false);
+              // Jalankan animasi setelah DOM selesai dirender
+              requestAnimationFrame(() => triggerAllAnimations(false));
             }
           }
         } catch (e) {}
@@ -917,15 +950,15 @@
         type: type,
         src: src || '',
         text: text || '',
-        xPct: 50,     // X awal / posisi X (%)
-        yPct: 50,     // Y (%)
+        xPct: 50,
+        yPct: 50,
         wPct: 24,
         hPct: 42,
-        wipeB: 100,   // Target bukaan tirai sapuan bergradasi (0 - 100%)
-        waktuMove: 1, // Waktu sapuan tirai & pergeseran X
+        wipeB: 100,
+        waktuMove: 2.0, // Default 2 detik agar gerakan usap diam terlihat jelas & halus
         sizeA: 1,
         sizeB: 1,
-        waktuSize: 1,
+        waktuSize: 2.0,
         currentWipe: 100,
         currentScale: 1
       };
@@ -969,6 +1002,9 @@
     function startSheetWatcher(url) {
       if (sheetPollingInterval) clearInterval(sheetPollingInterval);
       const csvUrl = extractSheetCsvUrl(url);
+      const badge = document.getElementById('sheet-status-badge');
+      badge.style.display = 'block';
+      badge.textContent = '● Spreadsheet Terhubung';
 
       const checkSheet = async () => {
         try {
@@ -984,42 +1020,44 @@
 
           if (signature && signature !== projectState.lastSheetSignature) {
             projectState.lastSheetSignature = signature;
+            badge.textContent = '● Data Baru Terdeteksi! Menjalankan Animasi...';
 
+            // Jika sudah ada objek yang diedit user, ganti foto/teksnya agar settingan posisi/waktu tetap terjaga
+            let imgObj = projectState.objects.find(o => o.type === 'image');
             if (colA && (colA.startsWith('http') || colA.startsWith('data:image'))) {
-              let imgObj = projectState.objects.find(o => o.fromSheetImg);
               if (!imgObj) {
                 imgObj = {
                   id: 'sheet_img',
-                  fromSheetImg: true,
                   type: 'image',
                   src: colA,
-                  xPct: 50, yPct: 42, wPct: 26, hPct: 44,
-                  wipeB: 100, waktuMove: 1,
-                  sizeA: 1, sizeB: 1, waktuSize: 1,
-                  currentWipe: 100, currentScale: 1
+                  xPct: 50, yPct: 45, wPct: 26, hPct: 46,
+                  wipeB: 100, waktuMove: 2.0,
+                  sizeA: 1, sizeB: 1, waktuSize: 2.0,
+                  currentWipe: 0, currentScale: 1
                 };
                 projectState.objects.push(imgObj);
               } else {
                 imgObj.src = colA;
+                imgObj.currentWipe = 0; // Reset ke tertutup dulu sebelum animasi dimulai
               }
             }
 
+            let txtObj = projectState.objects.find(o => o.type === 'text');
             if (colB) {
-              let txtObj = projectState.objects.find(o => o.fromSheetTxt);
               if (!txtObj) {
                 txtObj = {
                   id: 'sheet_txt',
-                  fromSheetTxt: true,
                   type: 'text',
                   text: colB,
-                  xPct: 50, yPct: 75, wPct: 42, hPct: 18,
-                  wipeB: 100, waktuMove: 1,
-                  sizeA: 1, sizeB: 1, waktuSize: 1,
-                  currentWipe: 100, currentScale: 1
+                  xPct: 50, yPct: 78, wPct: 42, hPct: 18,
+                  wipeB: 100, waktuMove: 2.0,
+                  sizeA: 1, sizeB: 1, waktuSize: 2.0,
+                  currentWipe: 0, currentScale: 1
                 };
                 projectState.objects.push(txtObj);
               } else {
                 txtObj.text = colB;
+                txtObj.currentWipe = 0;
               }
             }
 
@@ -1027,18 +1065,24 @@
             lastKnownTrigger = projectState.animTriggerId;
 
             renderStageObjects();
-            triggerAllAnimations(false);
             broadcastState();
+
+            // Jalankan animasi perlahan setelah gambar baru siap
+            setTimeout(() => {
+              triggerAllAnimations(false);
+              badge.textContent = '● Spreadsheet Terhubung (Live)';
+            }, 80);
           }
-        } catch (err) {}
+        } catch (err) {
+          badge.textContent = '● Gagal memuat Spreadsheet (Cek akses link)';
+        }
       };
 
       checkSheet();
-      sheetPollingInterval = setInterval(checkSheet, 2000);
+      sheetPollingInterval = setInterval(checkSheet, 1500);
     }
 
     // ================= HELPER EFEK MASKING / TIRAI SAPUAN BERGRADASI =================
-    // Menghasilkan efek seperti gambar referensi: bagian atas tertutup hitam bergradasi lembut ke gambar
     function applySoftWipeMask(maskEl, progressPct) {
       if (progressPct >= 100) {
         maskEl.style.webkitMaskImage = 'none';
@@ -1052,8 +1096,7 @@
         return;
       }
 
-      // Membuat tirai membuka dari atas ke bawah dengan tepi gradasi lembut 14%
-      const feather = 14;
+      const feather = 16;
       const solidEnd = Math.max(0, progressPct - feather);
       const fadeEnd = Math.min(100, progressPct + feather);
 
@@ -1090,7 +1133,6 @@
         const scale = obj.currentScale !== undefined ? obj.currentScale : obj.sizeA;
         el.style.transform = `scale(${scale})`;
 
-        // Container masking untuk efek tirai/wipe
         const maskWrap = document.createElement('div');
         maskWrap.className = 'obj-content-mask';
         maskWrap.id = 'mask_' + obj.id;
@@ -1222,7 +1264,7 @@
       document.getElementById('upload-submenu').classList.remove('active');
     });
 
-    // ================= LOGIKA TOOLBAR OBJEK (X, WIPE B, WAKTU & SIZE) =================
+    // ================= LOGIKA TOOLBAR OBJEK =================
     function getSelectedObject() {
       return projectState.objects.find(o => o.id === selectedId);
     }
@@ -1240,7 +1282,7 @@
 
       document.getElementById('inp-pos-x').value = Math.round(obj.xPct);
       document.getElementById('inp-wipe-b').value = obj.wipeB !== undefined ? obj.wipeB : 100;
-      document.getElementById('inp-waktu-move').value = obj.waktuMove !== undefined ? obj.waktuMove : 1;
+      document.getElementById('inp-waktu-move').value = obj.waktuMove !== undefined ? obj.waktuMove : 2.0;
 
       document.getElementById('inp-size-a').value = obj.sizeA;
       document.getElementById('inp-size-b').value = obj.sizeB;
@@ -1256,7 +1298,6 @@
       }
     }
 
-    // X: Mengubah posisi horizontal objek secara langsung
     function onPosXChange(val) {
       const obj = getSelectedObject();
       if (!obj) return;
@@ -1273,7 +1314,6 @@
       broadcastState();
     }
 
-    // B (WIPE): Mengatur bukaan tirai bergradasi (0 - 100%)
     function onWipeBChange(val) {
       const obj = getSelectedObject();
       if (!obj) return;
@@ -1304,9 +1344,9 @@
     }
 
     function onTimeSizeChange(inputEl) {
-      let val = parseFloat(inputEl.value) || 0;
+      let val = parseFloat(inputEl.value) || 0.2;
       if (val > 5) { val = 5; inputEl.value = 5; }
-      if (val < 0) { val = 0; inputEl.value = 0; }
+      if (val < 0.1) { val = 0.1; inputEl.value = 0.1; }
       onParamUpdate();
     }
 
@@ -1316,11 +1356,11 @@
 
       obj.xPct = parseFloat(document.getElementById('inp-pos-x').value) || 0;
       obj.wipeB = Math.min(100, Math.max(0, parseFloat(document.getElementById('inp-wipe-b').value) || 0));
-      obj.waktuMove = Math.max(0, parseFloat(document.getElementById('inp-waktu-move').value) || 0);
+      obj.waktuMove = Math.max(0.1, parseFloat(document.getElementById('inp-waktu-move').value) || 2.0);
 
       obj.sizeA = Math.max(0.05, parseFloat(document.getElementById('inp-size-a').value) || 1);
       obj.sizeB = Math.max(0.05, parseFloat(document.getElementById('inp-size-b').value) || 1);
-      obj.waktuSize = Math.min(5, Math.max(0, parseFloat(document.getElementById('inp-waktu-size').value) || 0));
+      obj.waktuSize = Math.min(5, Math.max(0.1, parseFloat(document.getElementById('inp-waktu-size').value) || 2.0));
 
       broadcastState();
     }
@@ -1335,7 +1375,7 @@
       broadcastState();
     }
 
-    // ================= ANIMASI "USAP DIAM" (TIRAI WIPE BERGRADASI & SIZE) =================
+    // ================= ANIMASI "USAP DIAM" (LAMBAT & HALUS) =================
     function triggerAllAnimations(shouldBroadcast) {
       if (shouldBroadcast) {
         projectState.animTriggerId = Date.now();
@@ -1344,45 +1384,53 @@
       }
 
       projectState.objects.forEach(obj => {
+        // Batalkan animasi sebelumnya jika masih berjalan
+        if (activeAnimFrames[obj.id]) {
+          cancelAnimationFrame(activeAnimFrames[obj.id]);
+        }
+
         const el = document.getElementById('dom_' + obj.id);
         const maskEl = document.getElementById('mask_' + obj.id);
         if (!el || !maskEl) return;
 
-        // 1. Animasi Size A -> Size B (Usap Diam)
+        // 1. Reset posisi awal (Size A & Tirai tertutup 0%)
         el.style.transition = 'none';
         el.style.transform = `scale(${obj.sizeA})`;
+        applySoftWipeMask(maskEl, 0);
+        obj.currentWipe = 0;
+
         void el.offsetWidth;
 
-        const sizeDur = Math.min(5, Math.max(0, obj.waktuSize || 0));
-        el.style.transition = `transform ${sizeDur}s cubic-bezier(0.16, 1, 0.3, 1)`;
+        // 2. Jalankan animasi Size A -> Size B (kurva usap diam halus)
+        const sizeDur = Math.min(5, Math.max(0.2, obj.waktuSize || 2.0));
+        el.style.transition = `transform ${sizeDur}s cubic-bezier(0.12, 0.9, 0.2, 1)`;
         el.style.transform = `scale(${obj.sizeB})`;
         obj.currentScale = obj.sizeB;
 
-        // 2. Animasi Sapuan Tirai Bergradasi Halus (0% -> target WIPE B) dengan kurva usap diam
-        const wipeDurMs = Math.max(0, (obj.waktuMove || 0) * 1000);
+        // 3. Jalankan animasi Sapuan Tirai Bergradasi (0% -> target WIPE B) secara halus
+        const wipeDurMs = Math.max(200, (obj.waktuMove || 2.0) * 1000);
         const targetWipe = obj.wipeB !== undefined ? obj.wipeB : 100;
+        const startTime = performance.now();
 
-        if (wipeDurMs === 0) {
-          applySoftWipeMask(maskEl, targetWipe);
-          obj.currentWipe = targetWipe;
-        } else {
-          const startTime = performance.now();
-          function stepWipe(now) {
-            const elapsed = now - startTime;
-            const t = Math.min(1, elapsed / wipeDurMs);
-            // Kurva Ease-Out Quint (usap meluncur halus lalu diam mantap)
-            const easeOut = 1 - Math.pow(1 - t, 4);
-            const currentVal = easeOut * targetWipe;
+        function stepWipe(now) {
+          const elapsed = now - startTime;
+          const t = Math.min(1, elapsed / wipeDurMs);
 
-            applySoftWipeMask(maskEl, currentVal);
-            obj.currentWipe = currentVal;
+          // Kurva Ease-Out Quint: Meluncur lembut lalu melambat halus hingga diam
+          const easeOutQuint = 1 - Math.pow(1 - t, 5);
+          const currentVal = easeOutQuint * targetWipe;
 
-            if (t < 1) {
-              requestAnimationFrame(stepWipe);
-            }
+          applySoftWipeMask(maskEl, currentVal);
+          obj.currentWipe = currentVal;
+
+          if (t < 1) {
+            activeAnimFrames[obj.id] = requestAnimationFrame(stepWipe);
+          } else {
+            delete activeAnimFrames[obj.id];
           }
-          requestAnimationFrame(stepWipe);
         }
+
+        activeAnimFrames[obj.id] = requestAnimationFrame(stepWipe);
       });
     }
   </script>
