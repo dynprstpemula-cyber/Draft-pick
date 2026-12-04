@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AR Kolaborasi Kamera & Sheets</title>
+    <style>
+        * { box-sizing: border-box; font-family: sans-serif; }
+        body { margin: 0; background: #1a1a1a; color: white; overflow-x: hidden; }
+        #setup-screen { padding: 20px; max-width: 400px; margin: 40px auto; text-align: center; }
+        input, select, button { width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: none; font-size: 16px; }
+        button { background: #007bff; color: white; font-weight: bold; cursor: pointer; }
+        button.secondary { background: #28a745; }
+        #camera-screen { display: none; position: relative; width: 100vw; height: 100vh; overflow: hidden; background: black; }
+        video { width: 100%; height: 100%; object-fit: cover; }
+        #overlay-objek {
+            position: absolute; width: 150px; top: 50%; left: 50%;
+            transform: translate(-50%, -50%); transition: all 0.5s ease; pointer-events: none;
+        }
+        @keyframes melayang {
+            0%, 100% { transform: translate(-50%, -50%) translateY(0px); }
+            50% { transform: translate(-50%, -50%) translateY(-20px); }
+        }
+        @keyframes berputar {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        .anim-melayang { animation: melayang 2s infinite ease-in-out; }
+        .anim-berputar { animation: berputar 4s infinite linear; }
+        #control-screen { display: none; padding: 20px; max-width: 400px; margin: auto; }
+        .slider-group { background: #2a2a2a; padding: 15px; border-radius: 8px; margin: 10px 0; }
+        label { display: block; margin-bottom: 5px; font-size: 14px; }
+    </style>
+</head>
+<body>
+    <div id="setup-screen">
+        <h2>Studio Kolaborasi AR</h2>
+        <p>Masukkan nama proyek yang sama di kedua HP:</p>
+        <input type="text" id="input-proyek" placeholder="Contoh: ProyekKeren1" required>
+        <button onclick="masukMode('kamera')">Masuk sebagai KAMERA (User 1)</button>
+        <button class="secondary" onclick="masukMode('kontrol')">Masuk sebagai EDITOR (User 2)</button>
+    </div>
+
+    <div id="camera-screen">
+        <video id="video" autoplay playsinline></video>
+        <img id="overlay-objek" src="" alt="" style="display: none;">
+    </div>
+
+    <div id="control-screen">
+        <h3>Panel Kontrol: <span id="judul-proyek"></span></h3>
+        <div class="slider-group">
+            <label>1. Pilih Gambar dari Galeri (Maks 50KB agar cepat):</label>
+            <input type="file" id="input-gambar" accept="image/*">
+        </div>
+        <div class="slider-group">
+            <label>2. Geser Posisi Kiri - Kanan (X): <span id="val-x">50</span>%</label>
+            <input type="range" id="pos-x" min="10" max="90" value="50">
+            <label>3. Geser Posisi Atas - Bawah (Y): <span id="val-y">50</span>%</label>
+            <input type="range" id="pos-y" min="10" max="90" value="50">
+        </div>
+        <div class="slider-group">
+            <label>4. Efek Animasi Objek:</label>
+            <select id="pilih-animasi">
+                <option value="diam">Diam (Normal)</option>
+                <option value="anim-melayang">Melayang Naik-Turun</option>
+                <option value="anim-berputar">Berputar Terus</option>
+            </select>
+        </div>
+        <button onclick="kirimKeSheets()">Kirim Perubahan ke Kamera</button>
+        <p id="status-kirim" style="text-align: center; font-size: 14px; color: #aaa;"></p>
+    </div>
+
+    <script>
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxKzIR9us9duhOgdghz2N5Xq-qFaO3DA21xt34F9sQqvl2bxsvJNVhJ6_aC8KexMwg8/exec"; 
+        let proyekAktif = "";
+        let gambarBase64 = "";
+
+        function masukMode(peran) {
+            proyekAktif = document.getElementById('input-proyek').value.trim();
+            if (!proyekAktif) return alert("Isi nama proyek terlebih dahulu!");
+            document.getElementById('setup-screen').style.display = 'none';
+            if (peran === 'kamera') {
+                document.getElementById('camera-screen').style.display = 'block';
+                mulaiKamera();
+                setInterval(ambilDataDariSheets, 2000);
+            } else {
+                document.getElementById('control-screen').style.display = 'block';
+                document.getElementById('judul-proyek').innerText = proyekAktif;
+            }
+        }
+
+        async function mulaiKamera() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { facingMode: 'environment' }, audio: false 
+                });
+                document.getElementById('video').srcObject = stream;
+            } catch (err) {
+                alert("Gagal membuka kamera: " + err.message);
+            }
+        }
+
+        async function ambilDataDariSheets() {
+            try {
+                const res = await fetch(`${SCRIPT_URL}?id=${proyekAktif}`);
+                const data = await res.json();
+                if (data.gambar_data) {
+                    const img = document.getElementById('overlay-objek');
+                    img.style.display = 'block';
+                    if (img.src !== data.gambar_data) img.src = data.gambar_data;
+                    img.style.left = data.posisi_x + "%";
+                    img.style.top = data.posisi_y + "%";
+                    img.className = "";
+                    if (data.animasi !== "diam") img.classList.add(data.animasi);
+                }
+            } catch (e) { console.log("Menunggu sinkronisasi..."); }
+        }
+
+        document.getElementById('input-gambar').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const max_size = 200;
+                    let width = img.width;
+                    let height = img.height;
+                    if (width > height) {
+                        if (width > max_size) { height *= max_size / width; width = max_size; }
+                    } else {
+                        if (height > max_size) { width *= max_size / height; height = max_size; }
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                    gambarBase64 = canvas.toDataURL('image/png');
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('pos-x').oninput = function() { document.getElementById('val-x').innerText = this.value; };
+        document.getElementById('pos-y').oninput = function() { document.getElementById('val-y').innerText = this.value; };
+
+        async function kirimKeSheets() {
+            const status = document.getElementById('status-kirim');
+            status.innerText = "Mengirim ke Google Sheets...";
+            const payload = {
+                id_proyek: proyekAktif,
+                gambar_data: gambarBase64,
+                posisi_x: document.getElementById('pos-x').value,
+                posisi_y: document.getElementById('pos-y').value,
+                animasi: document.getElementById('pilih-animasi').value
+            };
+            try {
+                await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+                status.innerText = "Terkirim! Kamera akan segera berubah.";
+            } catch (err) {
+                status.innerText = "Gagal mengirim: " + err.message;
+            }
+        }
+    </script>
+</body>
+</html>
